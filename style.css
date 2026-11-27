@@ -3,6 +3,8 @@
 :root {
   --bg: #ffe9ee; /* 티켓 절취선 구멍 색 */
   --milk: #ffd3de; /* 딸기우유 핑크 */
+  /* 퍼컬 색 (결과가 나오면 script.js가 바꿔 넣음) */
+  --pc: #ff94b0; --pc-light: #ffe4ec; --pc-mid: #ffc4d3; --pc-deep: #a4566c;
   --ink: #5b3d35; /* 초코 브라운 */
   --sub: #a3877d;
   --line: #f6dde3;
@@ -130,7 +132,7 @@ button.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--pi
   display: flex; flex-direction: column;
 }
 /* 퍼컬 색은 결과마다 script.js가 --pc 값들을 바꿔 넣음 */
-.ticket { --pc: #ff94b0; --pc-light: #ffe4ec; --pc-deep: #a4566c; }
+
 .t-top {
   padding: 20px 22px 18px; text-align: center;
   background: linear-gradient(160deg, var(--pc-light) 0%, #fff 70%);
@@ -231,3 +233,11 @@ input::placeholder { color: #dcc6bf; }
 .h-color i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .h-score { font-size: 18px; font-weight: 800; flex: none; }
 .h-score small { font-size: 11px; font-weight: 600; color: var(--sub); margin-left: 1px; }
+
+/* ===== 결과 화면: 페이지 전체를 퍼컬 색으로 ===== */
+body.has-pc { background: linear-gradient(180deg, #ffffff 0%, var(--pc-light) 100%); }
+body.has-pc button { background: var(--pc-mid); color: var(--pc-deep); box-shadow: 0 3px 0 var(--pc); }
+body.has-pc button.ghost { background: #fff; color: var(--pc-deep); border-color: var(--pc-mid); box-shadow: none; }
+body.has-pc .h-clear { background: none; color: var(--sub); border-color: var(--line); box-shadow: none; }
+body.has-pc .t-cut::before, body.has-pc .t-cut::after { background: var(--pc-light); }
+body.has-pc .bar span { background: linear-gradient(90deg, var(--pc-mid), var(--pc)); }

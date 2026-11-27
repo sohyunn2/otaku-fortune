@@ -64,6 +64,7 @@ bindPhoto("favPhoto", "fav", "favAvatarPreview");
 function show(section) {
   [form, loading, result].forEach((el) => el.classList.add("hidden"));
   section.classList.remove("hidden");
+  document.body.classList.toggle("has-pc", section === result); // 결과 화면에서만 퍼컬 색
   window.scrollTo(0, 0);
 }
 
@@ -109,10 +110,11 @@ function renderResult(data) {
   const t = data.text;
 
   // ----- 퍼컬 색 입히기 -----
-  const card = $("shareCard");
-  card.style.setProperty("--pc", data.color.hex);
-  card.style.setProperty("--pc-light", mix(data.color.hex, "white", 0.75));
-  card.style.setProperty("--pc-deep", mix(data.color.hex, "black", 0.45));
+  const root = document.documentElement.style;
+  root.setProperty("--pc", data.color.hex);
+  root.setProperty("--pc-light", mix(data.color.hex, "white", 0.75));
+  root.setProperty("--pc-mid", mix(data.color.hex, "white", 0.4));
+  root.setProperty("--pc-deep", mix(data.color.hex, "black", 0.45));
   $("cColor").textContent = data.color.name;
 
   // ----- 저장용 카드 -----
