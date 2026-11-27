@@ -56,7 +56,7 @@ form > label, .field { display: block; font-size: 14px; font-weight: 600; margin
 .date-row .y { flex: 1.6; }
 .date-row .m, .date-row .d { flex: 1; }
 .date-row .unit { font-size: 14px; font-weight: 400; color: var(--sub); }
-form input[type="text"] {
+form input[type="text"], form select {
   display: block; width: 100%; margin-top: 6px; padding: 12px;
   border: 1px solid var(--line); border-radius: 12px;
   font-size: 15px; font-family: inherit; color: var(--ink); background: var(--soft);
@@ -235,9 +235,35 @@ input::placeholder { color: #dcc6bf; }
 .h-score small { font-size: 11px; font-weight: 600; color: var(--sub); margin-left: 1px; }
 
 /* ===== 결과 화면: 페이지 전체를 퍼컬 색으로 ===== */
-body.has-pc { background: linear-gradient(180deg, #ffffff 0%, var(--pc-light) 100%); }
-body.has-pc button { background: var(--pc-mid); color: var(--pc-deep); box-shadow: 0 3px 0 var(--pc); }
+/* 결과가 나오면 body에 has-pc가 붙고, 핑크로 쓰던 색들이 전부 퍼컬 계열로 바뀜 */
+body.has-pc {
+  --line: var(--pc-line);
+  --pink: var(--pc-light);
+  --pink-mid: var(--pc-mid);
+  --soft: var(--pc-soft);
+  background: linear-gradient(180deg, #ffffff 0%, var(--pc-light) 100%);
+}
+body.has-pc button {
+  background: linear-gradient(135deg, var(--pc-mid) 0%, var(--pc) 100%);
+  color: var(--pc-deep);
+  box-shadow: 0 3px 0 var(--pc-shadow);
+}
 body.has-pc button.ghost { background: #fff; color: var(--pc-deep); border-color: var(--pc-mid); box-shadow: none; }
 body.has-pc .h-clear { background: none; color: var(--sub); border-color: var(--line); box-shadow: none; }
+body.has-pc .heart { color: var(--pc); }
 body.has-pc .t-cut::before, body.has-pc .t-cut::after { background: var(--pc-light); }
 body.has-pc .bar span { background: linear-gradient(90deg, var(--pc-mid), var(--pc)); }
+body.has-pc .bar { background: var(--pc-soft); }
+
+/* 태어난 시간 드롭다운 */
+.hour-select {
+  margin-top: 8px !important; color: var(--ink); font-weight: 400;
+  appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--sub) 50%), linear-gradient(135deg, var(--sub) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%;
+  background-size: 6px 6px; background-repeat: no-repeat;
+}
+.hour-select:disabled { opacity: 0.45; }
+form .check.inline { margin: 8px 0 0; }
+
+.h-note { font-size: 11px; font-weight: 400; color: var(--sub); margin-left: 4px; }

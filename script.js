@@ -65,6 +65,8 @@ function show(section) {
   [form, loading, result].forEach((el) => el.classList.add("hidden"));
   section.classList.remove("hidden");
   document.body.classList.toggle("has-pc", section === result); // 결과 화면에서만 퍼컬 색
+  // 로딩 중에는 궁합 순위 숨기기
+  $("history").classList.toggle("hidden", section === loading || loadHistory().length === 0);
   window.scrollTo(0, 0);
 }
 
@@ -96,7 +98,7 @@ function scoreRow(label, score, comment) {
   return row;
 }
 
-const LABELS = { 포카운: "포카", 티켓팅운: "티켓팅", 공방콘서트운: "공방·콘", 눈맞춤운: "눈맞춤", 지갑방어운: "지갑방어" };
+const LABELS = { 포카운: "포카", 티켓팅운: "티켓팅", 공방콘서트운: "공방·콘", 눈맞춤운: "눈맞춤", 과소비력: "과소비" };
 
 // 색 섞기 도우미: hex 색을 흰색/검정과 섞어서 연한 색, 진한 색 만들기
 function mix(hex, target, amount) {
@@ -115,6 +117,9 @@ function renderResult(data) {
   root.setProperty("--pc-light", mix(data.color.hex, "white", 0.75));
   root.setProperty("--pc-mid", mix(data.color.hex, "white", 0.4));
   root.setProperty("--pc-deep", mix(data.color.hex, "black", 0.45));
+  root.setProperty("--pc-soft", mix(data.color.hex, "white", 0.9));
+  root.setProperty("--pc-line", mix(data.color.hex, "white", 0.72));
+  root.setProperty("--pc-shadow", mix(data.color.hex, "black", 0.12));
   $("cColor").textContent = data.color.name;
 
   // ----- 저장용 카드 -----
@@ -243,6 +248,12 @@ document.querySelectorAll(".date-row").forEach((rowEl) => {
   });
 });
 
+// 태어난 시간 모름 체크하면 드롭다운 잠그기
+$("noHour").addEventListener("change", (e) => {
+  $("myHour").disabled = e.target.checked;
+  if (e.target.checked) $("myHour").value = "";
+});
+
 // 연도 모름 체크하면 최애 생일의 연도 칸 숨기기
 $("noYear").addEventListener("change", (e) => {
   const rowEl = $("favBirth");
@@ -343,6 +354,29 @@ $("clearHistory").addEventListener("click", () => {
 
 renderHistory();
 
+// ===== 개발자 모드: ?dev=비밀키 로 한 번 들어오면 이 브라우저는 횟수 제한 없음 =====
+const DEV_STORAGE = "otaku-fortune-dev";
+(function setupDevMode() {
+  const params = new URLSearchParams(location.search);
+  const key = params.get("dev");
+  if (key === null) return;
+  try {
+    if (key === "off") localStorage.removeItem(DEV_STORAGE);
+    else localStorage.setItem(DEV_STORAGE, key);
+  } catch {}
+  history.replaceState(null, "", location.pathname); // 주소창에서 비밀키 지우기
+  setTimeout(() => toast(key === "off" ? "개발자 모드 꺼짐" : "개발자 모드 켜짐 🛠️"), 300);
+})();
+
+function apiHeaders() {
+  const headers = { "Content-Type": "application/json" };
+  try {
+    const key = localStorage.getItem(DEV_STORAGE);
+    if (key) headers["X-Dev-Key"] = key;
+  } catch {}
+  return headers;
+}
+
 $("retryBtn").addEventListener("click", () => show(form));
 
 form.addEventListener("submit", async (e) => {
@@ -353,6 +387,14 @@ form.addEventListener("submit", async (e) => {
     favName: $("favName").value.trim(),
     favBirth: readDate("favBirth", $("noYear").checked),
   };
+  // 태어난 시간: 모름이면 null (시간 해석 안 함)
+  const hourValue = $("myHour").value;
+  if (!$("noHour").checked && hourValue === "") {
+    alert("태어난 시간을 골라줘! 모르면 '태어난 시간은 몰라'에 체크");
+    return;
+  }
+  body.myHour = $("noHour").checked ? null : Number(hourValue);
+
   if (!body.myBirth || !body.favBirth) {
     alert("날짜를 다시 확인해줘! 연도는 4자리, 월·일은 숫자로");
     return;
@@ -369,7 +411,7 @@ form.addEventListener("submit", async (e) => {
   try {
     const res = await fetch(API_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(35000), // 35초 넘으면 포기
     });

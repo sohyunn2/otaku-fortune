@@ -23,10 +23,17 @@ function pillars(y, m, d) {
   ];
   return list.map((p) => ({
     name: p.name,
+    s: p.s,
     text: STEMS[p.s] + BRANCHES[p.b],
     stemEl: STEM_EL[p.s],
     branchEl: BRANCH_EL[p.b],
   }));
+}
+
+// 시주: 태어난 시(0=자시 … 11=해시) + 일간으로 계산
+function hourPillar(dayStem, hourBranch) {
+  const hs = ((dayStem % 5) * 2 + hourBranch) % 10;
+  return { name: "시주", s: hs, text: STEMS[hs] + BRANCHES[hourBranch], stemEl: STEM_EL[hs], branchEl: BRANCH_EL[hourBranch] };
 }
 
 // 생일 정보만 있는 2D 캐릭터용 (연도 없음 → 월주는 대략, 일주 없음)
@@ -117,13 +124,17 @@ function analyze(input) {
   }
 
   const meP = pillars(me.y, me.m, me.d);
+  // 내 태어난 시간을 알면 시주까지 (모르면 년·월·일만)
+  const hour = Number.isInteger(input.myHour) && input.myHour >= 0 && input.myHour <= 11 ? input.myHour : null;
+  if (hour !== null) meP.push(hourPillar(meP[2].s, hour));
   const favP = fav.y ? pillars(fav.y, fav.m, fav.d) : partial(fav.m, fav.d);
 
   const meEl = meP[2].stemEl; // 일간 = 나 자신
   const favEl = favP[favP.length - 1].stemEl;
 
   const rel = relation(meEl, favEl);
-  const seed = `${input.myBirth}|${input.favBirth}`; // 생일만으로 점수 결정 (이름이 달라도 같은 점수)
+  // 생일(+태어난 시간)만으로 점수 결정 (이름이 달라도 같은 점수)
+  const seed = hour === null ? `${input.myBirth}|${input.favBirth}` : `${input.myBirth}|${hour}|${input.favBirth}`;
 
   // 효자력: 최애 사주만으로 계산 → 같은 최애(같은 생일)면 누가 해도 같은 점수
   const favSeed = `fav|${input.favBirth}`;
@@ -148,50 +159,88 @@ function analyze(input) {
       티켓팅운: score(seed, "ticket", rel.base - 5),
       공방콘서트운: score(seed, "concert", rel.base),
       눈맞춤운: score(seed, "eye", rel.base),
-      지갑방어운: score(seed, "wallet", 110 - rel.base),
+      과소비력: score(seed, "spend", rel.base - 5), // 높을수록 돈을 많이 씀 (궁합 좋을수록 더 씀)
     },
     hyoja,
     hyojaDetail,
   };
 }
 
+// 점수 → 등급 (AI가 점수에 맞는 수위로 쓰게)
+function tier(n) {
+  if (n >= 85) return "최상";
+  if (n >= 65) return "좋음";
+  if (n >= 45) return "애매";
+  if (n >= 25) return "나쁨";
+  return "최악";
+}
+
 // AI한테 보낼 부탁 문장
 function buildPrompt(result) {
-  return `너는 덕후 친구들 사이에서 팩폭으로 유명한 "빠수니 최애 퍼컬 테스트" 판독기야. 재미로 보는 거지만 듣기 좋은 말만 하지 않아.
+  const label = { 공방콘서트운: "공방·콘서트운" };
+  const lines = Object.entries(result.scores)
+    .map(([k, v]) => `- ${label[k] || k}: ${v}점 (${tier(v)})`)
+    .join("\n");
+  const hyojaLines = Object.entries(result.hyojaDetail)
+    .map(([k, v]) => `${k} ${v}점(${tier(v)})`)
+    .join(", ");
+  const sorted = Object.entries(result.scores).filter(([k]) => k !== "과소비력").sort((a, b) => b[1] - a[1]);
+  const best = sorted[0], worst = sorted[sorted.length - 1];
 
-[말투]
-- 반말. 짧고 단정하게 끝내. 한 줄에 한 방.
-- 촌철살인: 덕후라면 뜨끔할 구체적인 상황(랜덤포카, 티켓팅 광탈, 막콘 시야제한석, 버블 읽씹, 통장 잔고 등)으로 찔러.
-- 점수가 높으면 확실히 띄워주고, 낮으면 돌려 말하지 말고 웃기게 팩폭해. 전부 칭찬하는 결과는 실패야.
-- 놀림 대상은 '나(사용자)의 덕질 운'이야. 최애 본인은 절대 비하하지 마.
-- ㅋㅋ, ㅎㅎ, ㅠㅠ 같은 자음 표현, 이모지, 느낌표 남발 금지.
+  return `너는 덕후 친구들 사이에서 팩폭으로 유명한 "빠수니 최애 퍼컬 테스트" 판독기야.
+재미로 보는 거지만 듣기 좋은 말만 하지 않아. 친구가 캡처해서 단톡에 올리고 싶어질 만큼 웃기고 뜨끔해야 해.
+
+[결과 데이터]
+- 최애 이름: ${result.favName}
+- 우리의 퍼컬: ${result.color.name} (가장 센 기운: ${result.color.elements.join("·")})
+- 최애 궁합: ${result.compat.score}점 (${tier(result.compat.score)}) / 오행 관계: ${result.compat.relation}
+- 최애 효자력: ${result.hyoja}점 (${tier(result.hyoja)}) / ${hyojaLines}
+${lines}
+- 제일 센 운: ${label[best[0]] || best[0]} ${best[1]}점 / 제일 약한 운: ${label[worst[0]] || worst[0]} ${worst[1]}점
+
+[등급별 수위]
+- 최상: 대놓고 자랑해도 되는 수준으로 띄워줘.
+- 좋음: 칭찬하되 한 끗 아쉬운 점을 살짝 찔러.
+- 애매: 될 듯 말 듯한 상황으로 놀려.
+- 나쁨/최악: 돌려 말하지 말고 웃기게 팩폭해.
+- 등급과 반대되는 말은 절대 쓰지 마. (예: 90점인데 광탈한다, 20점인데 쉽게 된다 → 금지)
+- 단, 과소비력은 반대야. 점수가 높을수록 돈을 많이 쓴다는 뜻이라 높으면 카드값으로 팩폭하고, 낮으면 알뜰한 덕후라고 칭찬해.
+
+[촌철살인 규칙]
+- 한 줄에 한 방. 반말로 짧고 단정하게 끝내. 25자 안팎.
+- 뻔한 말(운이 좋다, 노력하면 된다, 행운이 따른다) 금지. 덕후라면 바로 그림이 그려지는 구체적인 장면으로 써.
+  쓸 수 있는 장면: 랜덤포카, 앨범 개봉, 중고거래, 티켓팅 대기번호, 광탈, 취소표, 시야제한석, 막콘, 하이터치, 버블·위버스, 라방 알림, 생카, 통장 잔고, 카드값.
+- 같은 장면이나 표현을 두 번 쓰지 마. 항목마다 다른 장면으로.
+- 놀림 대상은 '나(사용자)의 덕질 운'이야. 최애 본인의 외모나 인성은 절대 비하하지 마.
+  단, 효자력은 최애가 팬한테 얼마나 잘하는지라서 낮으면 "소통 장인은 아니다" 정도로 귀엽게 놀려도 돼.
+- ㅋㅋ, ㅎㅎ, ㅠㅠ 같은 자음 표현, 이모지, 느낌표 금지.
 - 사자성어나 어려운 한자어 금지. 초등학생도 바로 알아듣는 쉬운 말과 요즘 덕후 말로.
-- 점수와 사주 정보는 이미 계산되어 있으니 숫자는 절대 바꾸지 마.
+- 사주 용어는 colorText와 compatText에서만 쉬운 말로 살짝 써.
+- 숫자는 절대 바꾸지 마.
 
 [톤 예시]
-- 포카운 23점: "앨범 열 장 까도 최애 얼굴은 남의 포카에서 보게 된다."
-- 지갑방어운 14점: "지갑은 이미 최애 소속사 정직원이다."
-- 티켓팅운 91점: "남들 대기번호 볼 때 혼자 좌석 고르고 있다."
-- 효자력 30점대: "버블 알림은 꺼둬도 된다. 어차피 잘 안 온다."
+- 포카운 23점(최악): "앨범 열 장 까도 최애 얼굴은 남의 포카에서 본다."
+- 과소비력 94점(최상): "지갑은 이미 최애 소속사 정직원이다."
+- 티켓팅운 91점(최상): "남들 대기번호 볼 때 혼자 좌석 고르고 있다."
+- 눈맞춤운 70점(좋음): "눈은 마주치는데 하필 그때 눈 감고 있다."
+- 공방운 50점(애매): "취소표는 잡는데 꼭 시야제한석이다."
+- 효자력 30점대(나쁨): "버블 알림은 꺼둬도 된다. 어차피 잘 안 온다."
 - 유형 이름: "랜덤포카 기부천사", "광탈 전문 티켓러", "통장 텅장 행복러"
-
-[데이터]
-${JSON.stringify(result)}
 
 아래 JSON 형식으로만 답해:
 {
-  "title": "결과 유형 이름, 15자 이내. 제일 높은 점수나 제일 낮은 점수에서 따와",
-  "summary": "총평 한 문장, 45자 이내. 제일 센 운과 제일 약한 운을 둘 다 건드려",
-  "compatText": "오행 관계를 바탕으로 한 최애 궁합 한줄평",
-  "colorText": "데이터의 color(나와 최애의 퍼스널 컬러)가 왜 이 색인지 한 줄. 색 이름을 넣고 오행 기운을 덕질 상황에 빗대서",
-  "hyojaText": "최애 사주로 본 효자력 총평 한줄 (팬들한테 얼마나 잘하는 최애인지)",
+  "title": "결과 유형 이름, 12자 이내. 제일 센 운이나 제일 약한 운에서 따와",
+  "summary": "총평 한 문장, 45자 이내. 제일 센 운과 제일 약한 운을 한 문장에 같이 엮어",
+  "compatText": "궁합 한 줄. 오행 관계를 쉬운 말로 풀고 덕질 장면에 빗대",
+  "colorText": "퍼컬 한 줄. '${result.color.name}' 색 이름을 넣고, 이 색 느낌이랑 우리 덕질 스타일을 엮어",
+  "hyojaText": "효자력 한 줄. 최애가 팬한테 얼마나 잘하는지 등급에 맞게",
   "comments": {
-    "포카운": "한줄", "티켓팅운": "한줄", "공방콘서트운": "한줄",
-    "눈맞춤운": "한줄", "지갑방어운": "한줄"
+    "포카운": "한 줄", "티켓팅운": "한 줄", "공방콘서트운": "한 줄",
+    "눈맞춤운": "한 줄", "과소비력": "한 줄"
   },
   "hashtags": ["#태그1", "#태그2", "#태그3"]
 }
-해시태그는 결과의 특징이나 상황을 담아서 3개. 최애 이름, '덕질사주', '사주', '덕질운' 같은 단어는 넣지 마.`;
+해시태그는 결과 장면을 담은 짧은 말로 3개. 최애 이름, 사주, 덕질운 같은 단어는 넣지 마.`;
 }
 
 // Gemini 한 번 부르기 (timeoutMs 안에 답 없으면 포기)
@@ -250,12 +299,13 @@ function fallbackText(result) {
     티켓팅운: "티켓팅 금손형 덕후",
     공방콘서트운: "현장 체질 덕후",
     눈맞춤운: "눈맞춤 당첨형 덕후",
-    지갑방어운: "지갑 철벽형 덕후",
   };
-  const best = Object.entries(result.scores).sort((a, b) => b[1] - a[1])[0][0];
+  const best = Object.entries(result.scores).filter(([k]) => k !== "과소비력").sort((a, b) => b[1] - a[1])[0][0];
   const line = (n) => (n >= 80 ? "이번엔 운이 확실히 따라준다." : n >= 50 ? "적당히 노리면 충분히 건진다." : "마음을 비우면 오히려 찾아온다.");
   const comments = {};
   Object.entries(result.scores).forEach(([k, v]) => (comments[k] = line(v)));
+  const spend = result.scores.과소비력;
+  comments.과소비력 = spend >= 70 ? "카드값 문자는 안 열어보는 게 낫다." : spend >= 40 ? "아끼는 척하다가 굿즈 앞에서 무너진다." : "이 정도면 덕계의 알뜰 살림꾼이다.";
 
   return {
     title: TITLES[best],
@@ -280,7 +330,7 @@ function corsHeaders(request) {
   const origin = request.headers.get("Origin");
   const headers = {
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, X-Dev-Key",
     Vary: "Origin",
   };
   if (ALLOWED_ORIGINS.includes(origin)) headers["Access-Control-Allow-Origin"] = origin;
@@ -295,6 +345,9 @@ const json = (request, obj, status = 200) =>
 
 // 하루 사용 횟수 확인 (RATE_KV가 연결 안 돼 있으면 제한 없이 통과)
 async function checkLimit(request, env) {
+  // 개발자(나)는 비밀 키가 맞으면 횟수 제한 없음
+  const devKey = request.headers.get("X-Dev-Key");
+  if (env.DEV_KEY && devKey && devKey === env.DEV_KEY) return true;
   if (!env.RATE_KV) return true;
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); // 한국 날짜

@@ -34,14 +34,30 @@
 
       <div class="field"><p class="field-label">내 생년월일</p>
         <div class="date-row" id="myBirth">
-          <input type="text" class="y" inputmode="numeric" maxlength="4" placeholder="2003" aria-label="연도"><span class="unit y-unit">년</span>
-          <input type="text" class="m" inputmode="numeric" maxlength="2" placeholder="05" aria-label="월"><span class="unit">월</span>
-          <input type="text" class="d" inputmode="numeric" maxlength="2" placeholder="20" aria-label="일"><span class="unit">일</span>
+          <input type="text" class="y" inputmode="numeric" maxlength="4" placeholder="1997" aria-label="연도"><span class="unit y-unit">년</span>
+          <input type="text" class="m" inputmode="numeric" maxlength="2" placeholder="09" aria-label="월"><span class="unit">월</span>
+          <input type="text" class="d" inputmode="numeric" maxlength="2" placeholder="01" aria-label="일"><span class="unit">일</span>
         </div>
+        <select id="myHour" class="hour-select" aria-label="태어난 시간">
+          <option value="">태어난 시간 골라줘</option>
+          <option value="0">자시 (23:30~01:29)</option>
+          <option value="1">축시 (01:30~03:29)</option>
+          <option value="2">인시 (03:30~05:29)</option>
+          <option value="3">묘시 (05:30~07:29)</option>
+          <option value="4">진시 (07:30~09:29)</option>
+          <option value="5">사시 (09:30~11:29)</option>
+          <option value="6">오시 (11:30~13:29)</option>
+          <option value="7">미시 (13:30~15:29)</option>
+          <option value="8">신시 (15:30~17:29)</option>
+          <option value="9">유시 (17:30~19:29)</option>
+          <option value="10">술시 (19:30~21:29)</option>
+          <option value="11">해시 (21:30~23:29)</option>
+        </select>
+        <label class="check inline"><input type="checkbox" id="noHour"> 태어난 시간은 몰라</label>
       </div>
 
       <label>최애 이름
-        <input type="text" id="favName" placeholder="작품명/팀명 같이 쓰면 더 정확해" required>
+        <input type="text" id="favName" placeholder="ex. 뷔, 김태형, 태형이, 티롱이" required>
       </label>
 
       <div class="field"><p class="field-label">최애 생일</p>
@@ -129,7 +145,7 @@
     <!-- 내가 본 최애 기록 (궁합 순위) -->
     <section id="history" class="panel hidden">
       <div class="h-head">
-        <h3>내 최애 궁합 순위</h3>
+        <h3>내 최애 궁합 순위 <small class="h-note">1~5위만 표시돼요</small></h3>
         <button id="clearHistory" class="h-clear" type="button">기록 지우기</button>
       </div>
       <ol id="historyList"></ol>
