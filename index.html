@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>최애와 나의 덕질운 판독기</title>
+  <title>빠수니 최애 퍼컬 테스트</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -11,8 +11,8 @@
   <main class="wrap">
     <header>
       <p class="eyebrow">made by @puppycollecto</p>
-      <h1>최애와 나의 덕질운 판독기</h1>
-      <p class="desc">재미로만 봐줘! 100% 맞는 사주는 없으니까</p>
+      <h1>빠수니 최애 퍼컬 테스트</h1>
+      <p class="desc">재미로만 보시고 따봉태형아고마워 외쳐주세요 ♡</p>
     </header>
 
     <!-- 1. 입력 화면 -->
@@ -55,26 +55,36 @@
         <input type="checkbox" id="noYear"> 태어난 연도는 몰라 (2D 캐릭터 등)
       </label>
 
-      <div class="field"><p class="field-label">입덕한 날</p>
-        <div class="date-row" id="deokDate">
-          <input type="text" class="y" inputmode="numeric" maxlength="4" placeholder="2023" aria-label="연도"><span class="unit y-unit">년</span>
-          <input type="text" class="m" inputmode="numeric" maxlength="2" placeholder="03" aria-label="월"><span class="unit">월</span>
-          <input type="text" class="d" inputmode="numeric" maxlength="2" placeholder="15" aria-label="일"><span class="unit">일</span>
-        </div>
-        <small>정확히 몰라도 대충 그 즈음으로 써줘</small>
-      </div>
 
-      <button type="submit">덕질운 판독하기</button>
+      <button type="submit">테스트 시작하기</button>
     </form>
 
     <!-- 2. 로딩 화면 -->
     <section id="loading" class="panel hidden">
-      <div class="orb-wrap">
-        <div class="orb"></div>
-        <span class="sparkle s1">✦</span>
-        <span class="sparkle s2">✦</span>
-        <span class="sparkle s3">✦</span>
-        <span class="sparkle s4">✦</span>
+      <div class="planet">
+        <div class="planet-3d">
+          <div class="orb"></div>
+          <div class="ring"><div class="ring-spin">
+            <i style="--a:0deg;--r:76px;--c:#ffb9ca;--d:0.00s"></i>
+            <i style="--a:20deg;--r:85px;--c:#ffe08a;--d:0.27s"></i>
+            <i style="--a:40deg;--r:85px;--c:#c9b6ff;--d:0.54s"></i>
+            <i style="--a:60deg;--r:76px;--c:#9fdcff;--d:0.81s"></i>
+            <i style="--a:80deg;--r:85px;--c:#ffb9ca;--d:1.08s"></i>
+            <i style="--a:100deg;--r:85px;--c:#ffe08a;--d:1.35s"></i>
+            <i style="--a:120deg;--r:76px;--c:#c9b6ff;--d:0.02s"></i>
+            <i style="--a:140deg;--r:85px;--c:#9fdcff;--d:0.29s"></i>
+            <i style="--a:160deg;--r:85px;--c:#ffb9ca;--d:0.56s"></i>
+            <i style="--a:180deg;--r:76px;--c:#ffe08a;--d:0.83s"></i>
+            <i style="--a:200deg;--r:85px;--c:#c9b6ff;--d:1.10s"></i>
+            <i style="--a:220deg;--r:85px;--c:#9fdcff;--d:1.37s"></i>
+            <i style="--a:240deg;--r:76px;--c:#ffb9ca;--d:0.04s"></i>
+            <i style="--a:260deg;--r:85px;--c:#ffe08a;--d:0.31s"></i>
+            <i style="--a:280deg;--r:85px;--c:#c9b6ff;--d:0.58s"></i>
+            <i style="--a:300deg;--r:76px;--c:#9fdcff;--d:0.85s"></i>
+            <i style="--a:320deg;--r:85px;--c:#ffb9ca;--d:1.12s"></i>
+            <i style="--a:340deg;--r:85px;--c:#ffe08a;--d:1.39s"></i>
+          </div></div>
+        </div>
       </div>
       <p id="loadingText">사주 펼쳐보는 중…</p>
     </section>
@@ -112,7 +122,7 @@
       <!-- 자세한 결과 -->
       <div id="detail" class="panel"></div>
 
-      <button id="retryBtn" class="ghost">다시 판독하기</button>
+      <button id="retryBtn" class="ghost">다시 하기</button>
     </section>
   </main>
 

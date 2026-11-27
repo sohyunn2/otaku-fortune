@@ -9,7 +9,7 @@ const result = $("result");
 const LOADING_MESSAGES = [
   "사주 펼쳐보는 중…",
   "최애의 오행을 읽는 중…",
-  "입덕한 날의 기운을 확인하는 중…",
+  "내 사주랑 맞춰보는 중…",
   "포카 운을 점치는 중…",
   "효자력 측정하는 중…",
 ];
@@ -144,15 +144,44 @@ function renderResult(data) {
 
   detail.append(s1, s2, s3);
   show(result);
+  prepareCardImage();
 }
 
 // 이미지로 저장 (PNG)
+// 폰에서는 공유 창을 바로 띄워야 해서, 결과가 나오자마자 이미지를 미리 만들어둠
+let cardBlobPromise = null;
+const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+function prepareCardImage() {
+  cardBlobPromise = (async () => {
+    await Promise.all([...$("shareCard").querySelectorAll("img")].map((img) => img.decode().catch(() => {})));
+    const canvas = await html2canvas($("shareCard"), { scale: 3, backgroundColor: null, useCORS: true, logging: false });
+    return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+  })();
+}
+
 $("saveBtn").addEventListener("click", async () => {
-  const canvas = await html2canvas($("shareCard"), { scale: 3, backgroundColor: null, useCORS: true });
+  if (!cardBlobPromise) prepareCardImage();
+  const blob = await cardBlobPromise;
+  const fileName = `최애퍼컬_${$("cFavName").textContent}.png`;
+  const file = new File([blob], fileName, { type: "image/png" });
+
+  // 폰: 공유 창 → "이미지 저장" 누르면 사진첩에 저장됨
+  if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+    } catch (e) {
+      if (e.name !== "AbortError") toast("저장 창을 못 열었어, 한 번 더 눌러줘");
+    }
+    return;
+  }
+
+  // 컴퓨터: 바로 다운로드
   const link = document.createElement("a");
-  link.download = `덕질운_${$("cFavName").textContent}.png`;
-  link.href = canvas.toDataURL("image/png");
+  link.download = fileName;
+  link.href = URL.createObjectURL(blob);
   link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   toast("이미지 저장 완료!");
 });
 
@@ -217,9 +246,8 @@ form.addEventListener("submit", async (e) => {
     myBirth: readDate("myBirth"),
     favName: $("favName").value.trim(),
     favBirth: readDate("favBirth", $("noYear").checked),
-    deokDate: readDate("deokDate"),
   };
-  if (!body.myBirth || !body.favBirth || !body.deokDate) {
+  if (!body.myBirth || !body.favBirth) {
     alert("날짜를 다시 확인해줘! 연도는 4자리, 월·일은 숫자로");
     return;
   }

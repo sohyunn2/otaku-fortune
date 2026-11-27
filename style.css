@@ -73,46 +73,53 @@ button.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--pi
 
 /* 로딩 */
 #loading { text-align: center; padding: 56px 20px; }
-.orb-wrap { position: relative; width: 96px; height: 96px; margin: 0 auto 24px; }
-/* 바깥 마법 테두리: 빙글빙글 도는 무지개빛 링 */
-.orb-wrap::before {
-  content: ""; position: absolute; inset: -5px; border-radius: 50%;
-  background: conic-gradient(from 0deg, #ff9fbd, #ffe08a, #b9a2ff, #8fdcff, #ff9fbd);
-  filter: blur(1.5px);
-  animation: spin 3s linear infinite;
+/* ===== 로딩: 반짝이 띠를 두른 행성 ===== */
+.planet {
+  position: relative; width: 190px; height: 130px; margin: 0 auto 20px;
+  perspective: 600px;
+  animation: float 2.4s ease-in-out infinite;
+}
+.planet-3d {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateZ(-18deg); /* 띠를 살짝 비스듬하게 */
 }
 .orb {
-  position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
-  background: radial-gradient(circle at 30% 28%, #fff 0%, #ffe3ea 35%, #ffb9ca 75%, #e7a3b6 100%);
-  box-shadow: inset 0 -6px 14px rgba(181, 102, 125, 0.25);
-  animation: float 2s ease-in-out infinite;
+  position: absolute; left: 50%; top: 50%; width: 76px; height: 76px;
+  margin: -38px 0 0 -38px; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fff 0%, #ffe6ec 30%, #ffbfcf 70%, #eda3b7 100%);
+  box-shadow: inset -6px -8px 14px rgba(181, 102, 125, 0.25), 0 6px 18px rgba(255, 150, 180, 0.35);
 }
-/* 대각선으로 스윽 지나가는 반짝임 */
-.orb::after {
-  content: ""; position: absolute; top: -50%; left: -120%; width: 60%; height: 200%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
-  transform: rotate(30deg);
-  animation: shine 2.2s ease-in-out infinite;
+/* 행성 띠: 눕혀서 돌리면 앞쪽은 행성 앞, 뒤쪽은 행성 뒤로 지나감 */
+.ring {
+  position: absolute; left: 50%; top: 50%; width: 172px; height: 172px;
+  margin: -86px 0 0 -86px;
+  transform-style: preserve-3d;
+  transform: rotateX(74deg);
 }
-/* 주변에 반짝이는 별 */
-.sparkle {
-  position: absolute; color: #ff9fbd; font-size: 18px; line-height: 1;
-  text-shadow: 0 0 6px #fff, 0 0 10px #ffc2d1;
-  animation: twinkle 1.8s ease-in-out infinite;
+.ring-spin {
+  position: absolute; inset: 0; border-radius: 50%;
+  transform-style: preserve-3d;
+  border: 1.5px solid rgba(255, 170, 195, 0.6);
+  box-shadow: 0 0 10px rgba(255, 185, 205, 0.6), inset 0 0 10px rgba(255, 185, 205, 0.5);
+  animation: spin 6s linear infinite;
 }
-.sparkle.s1 { top: -10px; right: -6px; }
-.sparkle.s2 { bottom: 2px; left: -18px; font-size: 13px; color: #b9a2ff; animation-delay: 0.6s; }
-.sparkle.s3 { top: 10px; left: -22px; font-size: 10px; color: #f5c85b; animation-delay: 1.2s; }
-.sparkle.s4 { bottom: -12px; right: 2px; font-size: 14px; color: #8fcfff; animation-delay: 0.9s; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes shine { 0% { left: -120%; } 60%, 100% { left: 160%; } }
-@keyframes twinkle {
-  0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
-  50% { opacity: 1; transform: scale(1) rotate(45deg); }
+.ring-spin i {
+  position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px;
+  border-radius: 50%; background: #fff;
+  transform: rotate(var(--a)) translateX(var(--r, 85px));
+  box-shadow: 0 0 4px 1px var(--c, #ffb9ca), 0 0 9px 2px var(--c, #ffb9ca);
+  animation: glitter 1.6s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes spin { to { transform: rotateZ(360deg); } }
+@keyframes glitter {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
 }
 @keyframes float {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
+  50% { transform: translateY(-6px); }
 }
 #loadingText { font-size: 15px; color: var(--sub); }
 

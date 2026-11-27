@@ -46,11 +46,11 @@ function countElements(ps) {
 const GEN = { 목: "화", 화: "토", 토: "금", 금: "수", 수: "목" };
 const CTL = { 목: "토", 토: "수", 수: "화", 화: "금", 금: "목" };
 function relation(a, b) {
-  if (a === b) return { type: "같은 기운", base: 78 };
-  if (GEN[a] === b) return { type: `${a}이(가) ${b}을(를) 키워줌`, base: 84 };
-  if (GEN[b] === a) return { type: `${b}이(가) ${a}을(를) 키워줌`, base: 88 };
-  if (CTL[a] === b) return { type: `${a}이(가) ${b}을(를) 누름`, base: 60 };
-  return { type: `${b}이(가) ${a}을(를) 누름`, base: 55 };
+  if (a === b) return { type: "같은 기운", base: 70 };
+  if (GEN[a] === b) return { type: `${a}이(가) ${b}을(를) 키워줌`, base: 76 };
+  if (GEN[b] === a) return { type: `${b}이(가) ${a}을(를) 키워줌`, base: 80 };
+  if (CTL[a] === b) return { type: `${a}이(가) ${b}을(를) 누름`, base: 50 };
+  return { type: `${b}이(가) ${a}을(를) 누름`, base: 45 };
 }
 
 // 같은 입력이면 항상 같은 점수가 나오게 하는 해시
@@ -63,7 +63,7 @@ function hash(str) {
   return h >>> 0;
 }
 const clamp = (n) => Math.max(7, Math.min(99, n));
-const score = (seed, key, base) => clamp(base + (hash(seed + key) % 31) - 15);
+const score = (seed, key, base) => clamp(base + (hash(seed + key) % 61) - 30); // 점수 폭 넓게: 확 낮은 것도 나오게
 
 function parseDate(str, allowNoYear = false) {
   if (typeof str !== "string") return null;
@@ -79,28 +79,28 @@ function parseDate(str, allowNoYear = false) {
 function analyze(input) {
   const me = parseDate(input.myBirth);
   const fav = parseDate(input.favBirth, true);
-  const deok = parseDate(input.deokDate);
-  if (!me || !fav || !deok || !input.favName) {
-    throw new Error("입력값을 확인해줘 (myBirth, favName, favBirth, deokDate)");
+  if (!me || !fav || !input.favName) {
+    throw new Error("입력값을 확인해줘 (myBirth, favName, favBirth)");
   }
 
   const meP = pillars(me.y, me.m, me.d);
   const favP = fav.y ? pillars(fav.y, fav.m, fav.d) : partial(fav.m, fav.d);
-  const deokP = pillars(deok.y, deok.m, deok.d);
 
   const meEl = meP[2].stemEl; // 일간 = 나 자신
   const favEl = favP[favP.length - 1].stemEl;
-  const deokEl = deokP[2].stemEl;
 
   const rel = relation(meEl, favEl);
-  const hyojaRel = relation(deokEl, favEl); // 입덕한 날의 기운 vs 최애
-  const seed = `${input.myBirth}|${input.favName}|${input.favBirth}|${input.deokDate}`;
+  const seed = `${input.myBirth}|${input.favBirth}`; // 생일만으로 점수 결정 (이름이 달라도 같은 점수)
 
+  // 효자력: 최애 사주만으로 계산 → 같은 최애(같은 생일)면 누가 해도 같은 점수
+  const favSeed = `fav|${input.favBirth}`;
+  const fe = countElements(favP);
+  const hyojaScore = (key, count) => clamp(40 + count * 12 + (hash(favSeed + key) % 41) - 20);
   const hyojaDetail = {
-    소통빈도: score(seed, "freq", hyojaRel.base),
-    소통퀄리티: score(seed, "quality", hyojaRel.base),
-    라방출석률: score(seed, "live", hyojaRel.base),
-    팬사랑력: score(seed, "fanlove", hyojaRel.base),
+    소통빈도: hyojaScore("freq", fe.수 + fe.목), // 물·나무: 흐르고 뻗어나가는 기운
+    소통퀄리티: hyojaScore("quality", fe.목 + fe.금), // 나무·쇠: 표현력과 섬세함
+    라방출석률: hyojaScore("live", fe.화 * 2), // 불: 보여주고 싶은 기운
+    팬사랑력: hyojaScore("fanlove", fe.토 + fe.화), // 흙·불: 다정함과 열정
   };
   const hyoja = Math.round(Object.values(hyojaDetail).reduce((a, b) => a + b, 0) / 4);
 
@@ -108,7 +108,6 @@ function analyze(input) {
     favName: input.favName,
     me: { pillars: meP, elements: countElements(meP), dayEl: meEl },
     fav: { pillars: favP, elements: countElements(favP), dayEl: favEl, noYear: !fav.y },
-    deok: { pillars: deokP, dayEl: deokEl },
     compat: { relation: rel.type, score: score(seed, "compat", rel.base) },
     scores: {
       포카운: score(seed, "photocard", rel.base),
@@ -124,27 +123,40 @@ function analyze(input) {
 
 // AI한테 보낼 부탁 문장
 function buildPrompt(result) {
-  return `너는 덕질운을 재미로 봐주는 사주 판독기야. 반말로, 짧고 담백하게, 위트는 문장 자체로만 살려서 써. ㅋㅋ, ㅎㅎ, ㅠㅠ 같은 자음 표현이랑 이모지는 절대 쓰지 마.
-점수와 사주 정보는 이미 계산되어 있으니 숫자는 절대 바꾸지 말고, 그 숫자에 어울리게 멘트만 써.
-점수가 낮아도 기분 나쁘지 않게 웃기게 포장해줘. 최애를 비하하지 마.
-사자성어나 어려운 한자어는 쓰지 말고, 초등학생도 바로 이해하는 쉬운 말과 요즘 덕후 말로 써.
-해시태그는 결과의 특징이나 상황을 담아서 3개 써. 최애 이름, '덕질사주', '사주', '덕질운' 같은 단어는 해시태그에 넣지 마.
+  return `너는 덕후 친구들 사이에서 팩폭으로 유명한 "빠수니 최애 퍼컬 테스트" 판독기야. 재미로 보는 거지만 듣기 좋은 말만 하지 않아.
+
+[말투]
+- 반말. 짧고 단정하게 끝내. 한 줄에 한 방.
+- 촌철살인: 덕후라면 뜨끔할 구체적인 상황(랜덤포카, 티켓팅 광탈, 막콘 시야제한석, 버블 읽씹, 통장 잔고 등)으로 찔러.
+- 점수가 높으면 확실히 띄워주고, 낮으면 돌려 말하지 말고 웃기게 팩폭해. 전부 칭찬하는 결과는 실패야.
+- 놀림 대상은 '나(사용자)의 덕질 운'이야. 최애 본인은 절대 비하하지 마.
+- ㅋㅋ, ㅎㅎ, ㅠㅠ 같은 자음 표현, 이모지, 느낌표 남발 금지.
+- 사자성어나 어려운 한자어 금지. 초등학생도 바로 알아듣는 쉬운 말과 요즘 덕후 말로.
+- 점수와 사주 정보는 이미 계산되어 있으니 숫자는 절대 바꾸지 마.
+
+[톤 예시]
+- 포카운 23점: "앨범 열 장 까도 최애 얼굴은 남의 포카에서 보게 된다."
+- 지갑방어운 14점: "지갑은 이미 최애 소속사 정직원이다."
+- 티켓팅운 91점: "남들 대기번호 볼 때 혼자 좌석 고르고 있다."
+- 효자력 30점대: "버블 알림은 꺼둬도 된다. 어차피 잘 안 온다."
+- 유형 이름: "랜덤포카 기부천사", "광탈 전문 티켓러", "통장 텅장 행복러"
 
 [데이터]
 ${JSON.stringify(result)}
 
 아래 JSON 형식으로만 답해:
 {
-  "title": "결과 유형 이름, 15자 이내 (예: 포카 자석형 성덕, 통장 텅장 행복러)",
-  "summary": "총평 한 문장, 40자 이내",
+  "title": "결과 유형 이름, 15자 이내. 제일 높은 점수나 제일 낮은 점수에서 따와",
+  "summary": "총평 한 문장, 45자 이내. 제일 센 운과 제일 약한 운을 둘 다 건드려",
   "compatText": "오행 관계를 바탕으로 한 최애 궁합 한줄평",
-  "hyojaText": "효자력 총평 한줄 (입덕한 순간의 기운을 언급)",
+  "hyojaText": "최애 사주로 본 효자력 총평 한줄 (팬들한테 얼마나 잘하는 최애인지)",
   "comments": {
     "포카운": "한줄", "티켓팅운": "한줄", "공방콘서트운": "한줄",
     "눈맞춤운": "한줄", "지갑방어운": "한줄"
   },
   "hashtags": ["#태그1", "#태그2", "#태그3"]
-}`;
+}
+해시태그는 결과의 특징이나 상황을 담아서 3개. 최애 이름, '덕질사주', '사주', '덕질운' 같은 단어는 넣지 마.`;
 }
 
 // Gemini 한 번 부르기 (timeoutMs 안에 답 없으면 포기)
@@ -214,44 +226,82 @@ function fallbackText(result) {
     title: TITLES[best],
     summary: `제일 센 운은 ${best.replace("공방콘서트운", "공방·콘서트운")}, 여기서 승부 보면 된다.`,
     compatText: `오행으로 보면 ${result.compat.relation} 사이다.`,
-    hyojaText: result.hyoja >= 70 ? "입덕한 날부터 효도받을 기운이 가득하다." : "효도는 가끔이지만 한 번 오면 크게 온다.",
+    hyojaText: result.hyoja >= 70 ? "팬 사랑이 사주에 박혀 있는 효자다." : "효도는 가끔이지만 한 번 오면 크게 온다.",
     comments,
     hashtags: [`#효자력${result.hyoja}점`, `#궁합${result.compat.score}점`, "#덕질은계속된다"],
   };
 }
 
-const CORS = {
-  "Access-Control-Allow-Origin": "*", // 나중에 GitHub Pages 주소로 바꾸기
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
-};
-const json = (obj, status = 200) =>
+// 내 사이트에서만 서버를 쓸 수 있게 (로컬 테스트용 주소 포함)
+const ALLOWED_ORIGINS = [
+  "https://sohyunn2.github.io",
+  "http://127.0.0.1:5500",
+  "http://localhost:5500",
+];
+const DAILY_LIMIT = 10; // 한 사람(IP)당 하루 판독 횟수
+
+function corsHeaders(request) {
+  const origin = request.headers.get("Origin");
+  const headers = {
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    Vary: "Origin",
+  };
+  if (ALLOWED_ORIGINS.includes(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
+
+const json = (request, obj, status = 200) =>
   new Response(JSON.stringify(obj, null, 2), {
     status,
-    headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" },
+    headers: { ...corsHeaders(request), "Content-Type": "application/json; charset=utf-8" },
   });
+
+// 하루 사용 횟수 확인 (RATE_KV가 연결 안 돼 있으면 제한 없이 통과)
+async function checkLimit(request, env) {
+  if (!env.RATE_KV) return true;
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); // 한국 날짜
+  const key = `rl:${today}:${ip}`;
+  try {
+    const count = Number((await env.RATE_KV.get(key)) || 0);
+    if (count >= DAILY_LIMIT) return false;
+    await env.RATE_KV.put(key, String(count + 1), { expirationTtl: 60 * 60 * 48 });
+  } catch (e) {
+    console.log("횟수 기록 실패:", e.message); // KV 한도 초과 등은 그냥 통과
+  }
+  return true;
+}
 
 export default {
   async fetch(request, env) {
-    if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
+    if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(request) });
 
     try {
       let input;
       if (request.method === "POST") {
+        // 내 사이트가 아닌 곳에서 부르면 거절
+        if (!ALLOWED_ORIGINS.includes(request.headers.get("Origin"))) {
+          return json(request, { error: "허용되지 않은 사이트야" }, 403);
+        }
         input = await request.json();
       } else {
         const url = new URL(request.url);
         if (!url.searchParams.has("test")) {
-          return json({ message: "덕질운 판독기 서버 작동 중 🔮 (?test 붙이면 테스트)" });
+          return json(request, { message: "빠수니 최애 퍼컬 테스트 서버 작동 중 🔮 (?test 붙이면 테스트)" });
         }
-        input = { myBirth: "2003-05-20", favName: "테스트최애", favBirth: "1999-12-30", deokDate: "2023-03-15" };
+        input = { myBirth: "2003-05-20", favName: "테스트최애", favBirth: "1999-12-30" };
+      }
+
+      if (!(await checkLimit(request, env))) {
+        return json(request, { error: `오늘 판독 횟수(${DAILY_LIMIT}번)를 다 썼어! 내일 다시 와줘` }, 429);
       }
 
       const result = analyze(input);
       const text = (await askGemini(result, env)) || fallbackText(result);
-      return json({ ...result, text });
+      return json(request, { ...result, text });
     } catch (e) {
-      return json({ error: e.message }, 400);
+      return json(request, { error: e.message }, 400);
     }
   },
 };
