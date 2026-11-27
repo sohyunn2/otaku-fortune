@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>최애와 나의 덕질운 판독기</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <p class="eyebrow">사주로 보는</p>
+      <h1>최애와 나의 덕질운 판독기</h1>
+      <p class="desc">재미로만 봐줘! 100% 맞는 사주는 없으니까</p>
+    </header>
+
+    <!-- 1. 입력 화면 -->
+    <form id="form" class="card">
+      <label>내 생년월일
+        <input type="date" id="myBirth" required>
+      </label>
+
+      <label>최애 이름
+        <input type="text" id="favName" placeholder="예: 최애 이름 (작품명/팀명 같이 쓰면 더 정확해)" required>
+      </label>
+
+      <label>최애 생일
+        <input type="date" id="favBirth" required>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="noYear"> 태어난 연도는 몰라 (2D 캐릭터 등)
+      </label>
+
+      <label>입덕한 날
+        <input type="date" id="deokDate" required>
+        <small>정확히 몰라도 대충 그 즈음으로 골라줘</small>
+      </label>
+
+      <button type="submit">덕질운 판독하기</button>
+    </form>
+
+    <!-- 2. 로딩 화면 -->
+    <section id="loading" class="card hidden">
+      <div class="orb"></div>
+      <p id="loadingText">사주 펼쳐보는 중…</p>
+    </section>
+
+    <!-- 3. 결과 화면 -->
+    <section id="result" class="card hidden"></section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

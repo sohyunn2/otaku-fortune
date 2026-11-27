@@ -1,0 +1,65 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  background: #f6f4f1;
+  color: #222;
+}
+
+.wrap { max-width: 480px; margin: 0 auto; padding: 40px 16px 80px; }
+
+header { text-align: center; margin-bottom: 24px; }
+.eyebrow { font-size: 13px; color: #999; }
+h1 { font-size: 24px; margin: 4px 0 8px; }
+.desc { font-size: 13px; color: #888; }
+
+.card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px 20px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+.hidden { display: none; }
+
+/* 입력 폼 */
+form label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 16px; }
+form input[type="date"], form input[type="text"] {
+  display: block; width: 100%; margin-top: 6px; padding: 12px;
+  border: 1px solid #ddd; border-radius: 10px; font-size: 15px; font-family: inherit;
+}
+form small { display: block; margin-top: 4px; font-size: 12px; color: #aaa; font-weight: 400; }
+form .check { font-weight: 400; font-size: 13px; color: #666; margin-top: -8px; }
+button {
+  width: 100%; padding: 14px; border: none; border-radius: 12px;
+  background: #222; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+}
+button:active { transform: scale(0.98); }
+
+/* 로딩 */
+#loading { text-align: center; padding: 48px 20px; }
+.orb {
+  width: 64px; height: 64px; margin: 0 auto 20px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #fff, #c9b6ff 40%, #7b61ff);
+  animation: float 1.6s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); opacity: 0.8; }
+  50% { transform: translateY(-10px); opacity: 1; }
+}
+#loadingText { font-size: 15px; color: #666; }
+
+/* 결과 */
+.r-title { font-size: 22px; font-weight: 800; text-align: center; margin: 4px 0 8px; }
+.r-sub { font-size: 13px; color: #999; text-align: center; }
+.r-summary { font-size: 15px; line-height: 1.6; text-align: center; margin: 12px 0 20px; }
+.r-section { border-top: 1px solid #eee; padding-top: 16px; margin-top: 16px; }
+.r-section h3 { font-size: 14px; color: #999; margin-bottom: 10px; }
+.big { font-size: 36px; font-weight: 800; }
+.row { margin-bottom: 12px; }
+.row-head { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; }
+.bar { height: 6px; background: #eee; border-radius: 3px; margin: 6px 0 4px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: #222; border-radius: 3px; }
+.row p { font-size: 13px; color: #666; line-height: 1.5; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 20px; }
+.tags span { background: #222; color: #fff; font-size: 12px; padding: 5px 10px; border-radius: 20px; }
+.retry { margin-top: 24px; background: #fff; color: #222; border: 1px solid #ddd; }
