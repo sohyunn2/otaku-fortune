@@ -118,6 +118,7 @@ function renderResult(data) {
   root.setProperty("--pc-mid", mix(data.color.hex, "white", 0.4));
   root.setProperty("--pc-deep", mix(data.color.hex, "black", 0.45));
   root.setProperty("--pc-soft", mix(data.color.hex, "white", 0.9));
+  root.setProperty("--pc-tile", mix(data.color.hex, "white", 0.86));
   root.setProperty("--pc-line", mix(data.color.hex, "white", 0.72));
   root.setProperty("--pc-shadow", mix(data.color.hex, "black", 0.12));
   $("cColor").textContent = data.color.name;
@@ -194,7 +195,15 @@ function prepareCardImage() {
 
 $("saveBtn").addEventListener("click", async () => {
   if (!cardBlobPromise) prepareCardImage();
-  const blob = await cardBlobPromise;
+  let blob;
+  try {
+    blob = await cardBlobPromise;
+  } catch (e) {
+    console.error(e);
+    cardBlobPromise = null; // 다음에 누르면 다시 만들어보기
+    toast("이미지를 못 만들었어, 한 번 더 눌러줘");
+    return;
+  }
   const fileName = `최애퍼컬_${$("cFavName").textContent}.png`;
   const file = new File([blob], fileName, { type: "image/png" });
 

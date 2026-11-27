@@ -5,6 +5,7 @@
   --milk: #ffd3de; /* 딸기우유 핑크 */
   /* 퍼컬 색 (결과가 나오면 script.js가 바꿔 넣음) */
   --pc: #ff94b0; --pc-light: #ffe4ec; --pc-mid: #ffc4d3; --pc-deep: #a4566c;
+  --pc-tile: #fff2f5; /* 점수 칸 배경 (이미지 저장 도구가 color-mix를 못 읽어서 미리 계산한 색 사용) */
   --ink: #5b3d35; /* 초코 브라운 */
   --sub: #a3877d;
   --line: #f6dde3;
@@ -160,7 +161,7 @@ button.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--pi
 
 .t-bottom { padding: 16px 18px 18px; }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tile { background: color-mix(in srgb, var(--pc-light) 55%, #fff); border-radius: 14px; padding: 10px 12px; text-align: left; }
+.tile { background: var(--pc-tile); border-radius: 14px; padding: 10px 12px; text-align: left; }
 .tile small { display: block; font-size: 11px; color: var(--sub); font-weight: 600; }
 .tile b { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
 .minis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 10px; text-align: center; }
@@ -196,13 +197,13 @@ input::placeholder { color: #dcc6bf; }
 
 /* 퍼컬 알약 */
 .pc-pill {
-  display: inline-flex; align-items: center; gap: 6px; margin-top: 12px;
+  display: flex; width: max-content; align-items: center; gap: 6px; margin: 12px auto 0;
   padding: 5px 12px 5px 6px; border-radius: 20px;
   background: #fff; border: 1.5px solid var(--pc);
   font-size: 12px; color: var(--sub);
 }
 .pc-pill b { color: var(--pc-deep); font-weight: 800; }
-.pc-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--pc); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6); }
+.pc-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--pc); }
 
 /* 자세한 결과의 퍼컬 칸 */
 .d-color { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
