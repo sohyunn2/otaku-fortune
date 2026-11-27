@@ -1,10 +1,10 @@
 // 내 Cloudflare Worker 주소
 const API_URL = "https://myteddyvear-4me.wnxjik.workers.dev";
 
-const form = document.getElementById("form");
-const loading = document.getElementById("loading");
-const loadingText = document.getElementById("loadingText");
-const result = document.getElementById("result");
+const $ = (id) => document.getElementById(id);
+const form = $("form");
+const loading = $("loading");
+const result = $("result");
 
 const LOADING_MESSAGES = [
   "사주 펼쳐보는 중…",
@@ -14,12 +14,67 @@ const LOADING_MESSAGES = [
   "효자력 측정하는 중…",
 ];
 
+// 사진 안 넣었을 때 기본 이미지 (기본 프사 모양)
+const defaultAvatar = (bg) =>
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 100 100"><rect width="100" height="100" fill="${bg}"/><circle cx="50" cy="41" r="20" fill="#fff"/><ellipse cx="50" cy="96" rx="33" ry="27" fill="#fff"/></svg>`
+  );
+const photos = { my: defaultAvatar("#d6d6d6"), fav: defaultAvatar("#f6bfcd") };
+
+function setAvatar(node, src) {
+  node.src = src;
+}
+
+// 사진을 가운데 기준 정사각형으로 잘라주기 (저장 이미지에서 안 찌그러지게)
+function cropSquare(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const size = Math.min(img.width, img.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 400;
+      canvas.getContext("2d").drawImage(
+        img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, 400, 400
+      );
+      resolve(canvas.toDataURL("image/jpeg", 0.9));
+    };
+    img.src = src;
+  });
+}
+setAvatar($("myAvatarPreview"), photos.my);
+setAvatar($("favAvatarPreview"), photos.fav);
+
+// 사진 고르면 미리보기 (브라우저 안에서만 사용)
+function bindPhoto(inputId, key, previewId) {
+  $(inputId).addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      photos[key] = await cropSquare(reader.result);
+      setAvatar($(previewId), photos[key]);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+bindPhoto("myPhoto", "my", "myAvatarPreview");
+bindPhoto("favPhoto", "fav", "favAvatarPreview");
+
 function show(section) {
   [form, loading, result].forEach((el) => el.classList.add("hidden"));
   section.classList.remove("hidden");
+  window.scrollTo(0, 0);
 }
 
-// 태그를 만들고 글자를 안전하게 넣는 도우미 (AI 글을 그대로 HTML로 넣지 않기 위해)
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+// 태그를 만들고 글자를 안전하게 넣는 도우미
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -40,71 +95,140 @@ function scoreRow(label, score, comment) {
   return row;
 }
 
+const LABELS = { 포카운: "포카", 티켓팅운: "티켓팅", 공방콘서트운: "공방·콘", 눈맞춤운: "눈맞춤", 지갑방어운: "지갑방어" };
+
 function renderResult(data) {
   const t = data.text;
-  result.innerHTML = "";
 
-  result.append(
-    el("p", "r-sub", `나 × ${data.favName}`),
-    el("h2", "r-title", t.title),
-    el("p", "r-summary", t.summary)
-  );
+  // ----- 저장용 카드 -----
+  const now = new Date();
+  $("cDate").textContent = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${String(now.getDate()).padStart(2, "0")}`;
+  setAvatar($("cMyAvatar"), photos.my);
+  setAvatar($("cFavAvatar"), photos.fav);
+  $("cFavName").textContent = data.favName;
+  $("cTitle").textContent = t.title;
+  $("cSummary").textContent = t.summary;
+  $("cHyoja").textContent = `${data.hyoja}점`;
+  $("cCompat").textContent = `${data.compat.score}점`;
 
-  // 효자력
-  const hyoja = el("div", "r-section");
-  hyoja.append(el("h3", "", "효자력"), el("p", "big", `${data.hyoja}점`), el("p", "r-summary", t.hyojaText));
-  Object.entries(data.hyojaDetail).forEach(([k, v]) => hyoja.append(scoreRow(k, v)));
-  result.append(hyoja);
+  const minis = $("cMinis");
+  minis.innerHTML = "";
+  Object.entries(data.scores).forEach(([k, v]) => {
+    const box = el("div", "", LABELS[k] || k);
+    box.prepend(el("b", "", v));
+    minis.append(box);
+  });
 
-  // 궁합
-  const compat = el("div", "r-section");
-  compat.append(
-    el("h3", "", `최애 궁합 · ${data.compat.relation}`),
-    el("p", "big", `${data.compat.score}점`),
-    el("p", "r-summary", t.compatText)
-  );
-  result.append(compat);
+  const tags = $("cTags");
+  tags.innerHTML = "";
+  (t.hashtags || []).slice(0, 3).forEach((h) => tags.append(el("span", "", h)));
 
-  // 덕질운 점수들
-  const luck = el("div", "r-section");
-  luck.append(el("h3", "", "덕질운"));
+  // ----- 자세한 결과 -----
+  const detail = $("detail");
+  detail.innerHTML = "";
+
+  const s1 = el("div", "d-section");
+  s1.append(el("h3", "", `효자력 ${data.hyoja}점`), el("p", "d-text", t.hyojaText));
+  Object.entries(data.hyojaDetail).forEach(([k, v]) => s1.append(scoreRow(k, v)));
+
+  const s2 = el("div", "d-section");
+  s2.append(el("h3", "", `최애 궁합 ${data.compat.score}점 · ${data.compat.relation}`), el("p", "d-text", t.compatText));
+
+  const s3 = el("div", "d-section");
+  s3.append(el("h3", "", "덕질운"));
   Object.entries(data.scores).forEach(([k, v]) => {
     const label = k === "공방콘서트운" ? "공방·콘서트운" : k;
-    luck.append(scoreRow(label, v, t.comments?.[k]));
+    s3.append(scoreRow(label, v, t.comments?.[k]));
   });
-  result.append(luck);
 
-  // 해시태그
-  const tags = el("div", "tags");
-  (t.hashtags || []).forEach((h) => tags.append(el("span", "", h)));
-  result.append(tags);
-
-  const retry = el("button", "retry", "다시 판독하기");
-  retry.onclick = () => show(form);
-  result.append(retry);
-
+  detail.append(s1, s2, s3);
   show(result);
 }
+
+// 이미지로 저장 (PNG)
+$("saveBtn").addEventListener("click", async () => {
+  const canvas = await html2canvas($("shareCard"), { scale: 3, backgroundColor: null, useCORS: true });
+  const link = document.createElement("a");
+  link.download = `덕질운_${$("cFavName").textContent}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+  toast("이미지 저장 완료!");
+});
+
+// 공유하기 (링크 복사)
+$("shareBtn").addEventListener("click", async () => {
+  const url = location.origin + location.pathname;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("링크 복사 완료! 붙여넣기 해서 공유해줘");
+  } catch {
+    prompt("이 링크를 복사해줘", url);
+  }
+});
+
+// 생년월일 칸: 숫자만 입력, 다 채우면 다음 칸으로 자동 이동, 빈 칸에서 지우면 앞 칸으로
+document.querySelectorAll(".date-row").forEach((rowEl) => {
+  const inputs = [...rowEl.querySelectorAll("input")];
+  inputs.forEach((input, idx) => {
+    input.addEventListener("input", () => {
+      input.value = input.value.replace(/\D/g, "");
+      if (input.value.length === input.maxLength) {
+        const next = inputs.slice(idx + 1).find((n) => n.offsetParent !== null);
+        if (next) next.focus();
+      }
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && input.value === "") {
+        const prev = inputs.slice(0, idx).reverse().find((p) => p.offsetParent !== null);
+        if (prev) prev.focus();
+      }
+    });
+  });
+});
+
+// 연도 모름 체크하면 최애 생일의 연도 칸 숨기기
+$("noYear").addEventListener("change", (e) => {
+  const rowEl = $("favBirth");
+  rowEl.querySelector(".y").style.display = e.target.checked ? "none" : "";
+  rowEl.querySelector(".y-unit").style.display = e.target.checked ? "none" : "";
+  rowEl.querySelector(".y").value = "";
+});
+
+// 연도·월·일 칸 → "2003-05-20" (잘못된 날짜면 null)
+function readDate(id, noYear = false) {
+  const rowEl = $(id);
+  const y = noYear ? 2000 : Number(rowEl.querySelector(".y").value);
+  const m = Number(rowEl.querySelector(".m").value);
+  const d = Number(rowEl.querySelector(".d").value);
+  const date = new Date(y, m - 1, d);
+  if ((!noYear && y < 1900) || !m || !d || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
+  const mm = String(m).padStart(2, "0");
+  const dd = String(d).padStart(2, "0");
+  return noYear ? `${mm}-${dd}` : `${y}-${mm}-${dd}`;
+}
+
+$("retryBtn").addEventListener("click", () => show(form));
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
 
-  const favBirthRaw = document.getElementById("favBirth").value; // YYYY-MM-DD
-  const noYear = document.getElementById("noYear").checked;
   const body = {
-    myBirth: document.getElementById("myBirth").value,
-    favName: document.getElementById("favName").value.trim(),
-    favBirth: noYear ? favBirthRaw.slice(5) : favBirthRaw, // 연도 모르면 MM-DD만
-    deokDate: document.getElementById("deokDate").value,
+    myBirth: readDate("myBirth"),
+    favName: $("favName").value.trim(),
+    favBirth: readDate("favBirth", $("noYear").checked),
+    deokDate: readDate("deokDate"),
   };
+  if (!body.myBirth || !body.favBirth || !body.deokDate) {
+    alert("날짜를 다시 확인해줘! 연도는 4자리, 월·일은 숫자로");
+    return;
+  }
 
-  // 로딩 문구 돌리기
   show(loading);
   let i = 0;
-  loadingText.textContent = LOADING_MESSAGES[0];
+  $("loadingText").textContent = LOADING_MESSAGES[0];
   const timer = setInterval(() => {
     i = (i + 1) % LOADING_MESSAGES.length;
-    loadingText.textContent = LOADING_MESSAGES[i];
+    $("loadingText").textContent = LOADING_MESSAGES[i];
   }, 2000);
 
   try {

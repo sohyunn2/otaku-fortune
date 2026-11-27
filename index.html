@@ -4,51 +4,115 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>최애와 나의 덕질운 판독기</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="wrap">
     <header>
-      <p class="eyebrow">사주로 보는</p>
+      <p class="eyebrow">made my @puppycollecto</p>
       <h1>최애와 나의 덕질운 판독기</h1>
       <p class="desc">재미로만 봐줘! 100% 맞는 사주는 없으니까</p>
     </header>
 
     <!-- 1. 입력 화면 -->
-    <form id="form" class="card">
-      <label>내 생년월일
-        <input type="date" id="myBirth" required>
-      </label>
+    <form id="form" class="panel">
+      <div class="pair">
+        <label class="avatar-pick">
+          <input type="file" id="myPhoto" accept="image/*" hidden>
+          <span class="avatar"><img id="myAvatarPreview" alt=""></span>
+          <small>내 사진</small>
+        </label>
+        <span class="heart">♥</span>
+        <label class="avatar-pick">
+          <input type="file" id="favPhoto" accept="image/*" hidden>
+          <span class="avatar fav"><img id="favAvatarPreview" alt=""></span>
+          <small>최애 사진</small>
+        </label>
+      </div>
+      <p class="hint">동그라미를 눌러서 사진을 넣어줘 (선택) · 사진은 서버로 안 보내져</p>
+
+      <div class="field"><p class="field-label">내 생년월일</p>
+        <div class="date-row" id="myBirth">
+          <input type="text" class="y" inputmode="numeric" maxlength="4" placeholder="2003" aria-label="연도"><span class="unit y-unit">년</span>
+          <input type="text" class="m" inputmode="numeric" maxlength="2" placeholder="05" aria-label="월"><span class="unit">월</span>
+          <input type="text" class="d" inputmode="numeric" maxlength="2" placeholder="20" aria-label="일"><span class="unit">일</span>
+        </div>
+      </div>
 
       <label>최애 이름
-        <input type="text" id="favName" placeholder="예: 최애 이름 (작품명/팀명 같이 쓰면 더 정확해)" required>
+        <input type="text" id="favName" placeholder="작품명/팀명 같이 쓰면 더 정확해" required>
       </label>
 
-      <label>최애 생일
-        <input type="date" id="favBirth" required>
-      </label>
+      <div class="field"><p class="field-label">최애 생일</p>
+        <div class="date-row" id="favBirth">
+          <input type="text" class="y" inputmode="numeric" maxlength="4" placeholder="1995" aria-label="연도"><span class="unit y-unit">년</span>
+          <input type="text" class="m" inputmode="numeric" maxlength="2" placeholder="12" aria-label="월"><span class="unit">월</span>
+          <input type="text" class="d" inputmode="numeric" maxlength="2" placeholder="30" aria-label="일"><span class="unit">일</span>
+        </div>
+      </div>
       <label class="check">
         <input type="checkbox" id="noYear"> 태어난 연도는 몰라 (2D 캐릭터 등)
       </label>
 
-      <label>입덕한 날
-        <input type="date" id="deokDate" required>
-        <small>정확히 몰라도 대충 그 즈음으로 골라줘</small>
-      </label>
+      <div class="field"><p class="field-label">입덕한 날</p>
+        <div class="date-row" id="deokDate">
+          <input type="text" class="y" inputmode="numeric" maxlength="4" placeholder="2023" aria-label="연도"><span class="unit y-unit">년</span>
+          <input type="text" class="m" inputmode="numeric" maxlength="2" placeholder="03" aria-label="월"><span class="unit">월</span>
+          <input type="text" class="d" inputmode="numeric" maxlength="2" placeholder="15" aria-label="일"><span class="unit">일</span>
+        </div>
+        <small>정확히 몰라도 대충 그 즈음으로 써줘</small>
+      </div>
 
       <button type="submit">덕질운 판독하기</button>
     </form>
 
     <!-- 2. 로딩 화면 -->
-    <section id="loading" class="card hidden">
+    <section id="loading" class="panel hidden">
       <div class="orb"></div>
       <p id="loadingText">사주 펼쳐보는 중…</p>
     </section>
 
     <!-- 3. 결과 화면 -->
-    <section id="result" class="card hidden"></section>
+    <section id="result" class="hidden">
+      <!-- 이미지로 저장되는 카드 -->
+      <div id="shareCard" class="ticket">
+        <div class="t-top">
+          <div class="t-label"><span>OTAKU FORTUNE</span><span id="cDate"></span></div>
+          <div class="pair small">
+            <div class="who"><span class="avatar"><img id="cMyAvatar" alt=""></span><p>나</p></div>
+            <span class="heart">♥</span>
+            <div class="who"><span class="avatar fav"><img id="cFavAvatar" alt=""></span><p id="cFavName"></p></div>
+          </div>
+          <h2 class="t-title" id="cTitle"></h2>
+          <p class="t-summary" id="cSummary"></p>
+        </div>
+        <div class="t-cut"></div>
+        <div class="t-bottom">
+          <div class="tiles">
+            <div class="tile"><small>효자력</small><b id="cHyoja"></b></div>
+            <div class="tile"><small>최애 궁합</small><b id="cCompat"></b></div>
+          </div>
+          <div class="minis" id="cMinis"></div>
+          <div class="tags" id="cTags"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="saveBtn">이미지로 저장</button>
+        <button id="shareBtn" class="ghost">공유하기</button>
+      </div>
+
+      <!-- 자세한 결과 -->
+      <div id="detail" class="panel"></div>
+
+      <button id="retryBtn" class="ghost">다시 판독하기</button>
+    </section>
   </main>
 
+  <div id="toast" class="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
