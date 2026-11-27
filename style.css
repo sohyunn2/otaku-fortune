@@ -129,13 +129,15 @@ button.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--pi
   background: #fff; border-radius: 22px; overflow: hidden;
   display: flex; flex-direction: column;
 }
+/* 퍼컬 색은 결과마다 script.js가 --pc 값들을 바꿔 넣음 */
+.ticket { --pc: #ff94b0; --pc-light: #ffe4ec; --pc-deep: #a4566c; }
 .t-top {
   padding: 20px 22px 18px; text-align: center;
-  background: linear-gradient(160deg, var(--pink) 0%, #fff4f6 45%, #fff 100%);
+  background: linear-gradient(160deg, var(--pc-light) 0%, #fff 70%);
 }
 .t-label {
   display: flex; justify-content: space-between;
-  font-size: 10px; letter-spacing: 0.15em; font-weight: 700; color: #b8897d;
+  font-size: 10px; letter-spacing: 0.15em; font-weight: 700; color: var(--pc-deep);
   margin-bottom: 14px;
 }
 .pair.small .avatar { width: 64px; height: 64px; }
@@ -156,14 +158,14 @@ button.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--pi
 
 .t-bottom { padding: 16px 18px 18px; }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tile { background: var(--soft); border-radius: 14px; padding: 10px 12px; text-align: left; }
+.tile { background: color-mix(in srgb, var(--pc-light) 55%, #fff); border-radius: 14px; padding: 10px 12px; text-align: left; }
 .tile small { display: block; font-size: 11px; color: var(--sub); font-weight: 600; }
 .tile b { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
 .minis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 10px; text-align: center; }
 .minis div { font-size: 10px; color: var(--sub); }
 .minis b { display: block; font-size: 15px; color: var(--ink); font-weight: 800; }
 .tags { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-top: 12px; }
-.tags span { font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 20px; background: var(--pink); color: var(--ink); }
+.tags span { font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 20px; background: var(--pc-light); color: var(--pc-deep); }
 
 /* 버튼 */
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 24px; }
@@ -189,3 +191,43 @@ button.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--pi
 
 /* 예시 숫자는 연하게 (실제 입력값이랑 헷갈리지 않게) */
 input::placeholder { color: #dcc6bf; }
+
+/* 퍼컬 알약 */
+.pc-pill {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 12px;
+  padding: 5px 12px 5px 6px; border-radius: 20px;
+  background: #fff; border: 1.5px solid var(--pc);
+  font-size: 12px; color: var(--sub);
+}
+.pc-pill b { color: var(--pc-deep); font-weight: 800; }
+.pc-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--pc); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6); }
+
+/* 자세한 결과의 퍼컬 칸 */
+.d-color { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.d-swatch { width: 44px; height: 44px; border-radius: 12px; flex: none; }
+.d-color b { display: block; font-size: 17px; }
+.d-color small { font-size: 12px; color: var(--sub); }
+
+/* 최애 궁합 순위 */
+#history { margin-top: 24px; }
+.h-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.h-head h3 { font-size: 15px; }
+.h-clear {
+  width: auto; padding: 4px 10px; font-size: 12px; font-weight: 600;
+  background: none; color: var(--sub); border: 1px solid var(--line); box-shadow: none; border-radius: 10px;
+}
+#historyList { list-style: none; }
+#historyList li {
+  display: flex; align-items: center; gap: 10px; padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+#historyList li:first-child { border-top: none; }
+.h-rank { width: 22px; font-size: 15px; font-weight: 800; color: var(--sub); text-align: center; flex: none; }
+#historyList li:first-child .h-rank { color: #e6a93c; }
+.h-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 1px var(--line); }
+.h-info { flex: 1; min-width: 0; }
+.h-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-color { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--sub); margin-top: 2px; }
+.h-color i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.h-score { font-size: 18px; font-weight: 800; flex: none; }
+.h-score small { font-size: 11px; font-weight: 600; color: var(--sub); margin-left: 1px; }

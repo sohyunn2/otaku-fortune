@@ -53,6 +53,39 @@ function relation(a, b) {
   return { type: `${b}이(가) ${a}을(를) 누름`, base: 45 };
 }
 
+// ===== 퍼스널 컬러: 나 + 최애 사주에서 가장 센 기운 두 개로 결정 =====
+const EL_ORDER = ["목", "화", "토", "금", "수"];
+const COLORS = {
+  목: { name: "말차라떼 그린", hex: "#8fc28e" },
+  화: { name: "딸기우유 핑크", hex: "#ff94b0" },
+  토: { name: "밀크티 베이지", hex: "#d4ae8a" },
+  금: { name: "진주 라벤더", hex: "#bdb2ea" },
+  수: { name: "소다 블루", hex: "#7fbdf0" },
+  목화: { name: "복숭아 코랄", hex: "#ffa58c" },
+  목토: { name: "올리브 카키", hex: "#b5b37a" },
+  목금: { name: "민트 그레이", hex: "#9fcfc1" },
+  목수: { name: "아쿠아 민트", hex: "#7fd3cb" },
+  화토: { name: "살구 오렌지", hex: "#ffb67d" },
+  화금: { name: "로즈 골드", hex: "#e3a096" },
+  화수: { name: "라일락 퍼플", hex: "#c09bf0" },
+  토금: { name: "바닐라 크림", hex: "#e8cf86" },
+  토수: { name: "블루베리 요거트", hex: "#9fa9e6" },
+  금수: { name: "아이스 실버블루", hex: "#a9c4de" },
+};
+
+function personalColor(meP, favP) {
+  const me = countElements(meP);
+  const fav = countElements(favP);
+  const total = {};
+  EL_ORDER.forEach((e) => (total[e] = me[e] + fav[e]));
+  const ranked = [...EL_ORDER].sort((a, b) => total[b] - total[a]);
+  const [first, second] = ranked;
+  // 한 기운이 압도적이면 단색, 아니면 두 기운 섞은 색
+  const single = total[second] === 0 || total[first] >= total[second] * 2;
+  const key = single ? first : EL_ORDER.filter((e) => e === first || e === second).join("");
+  return { ...COLORS[key], elements: single ? [first] : [first, second], counts: total };
+}
+
 // 같은 입력이면 항상 같은 점수가 나오게 하는 해시
 function hash(str) {
   let h = 2166136261;
@@ -106,6 +139,7 @@ function analyze(input) {
 
   return {
     favName: input.favName,
+    color: personalColor(meP, favP),
     me: { pillars: meP, elements: countElements(meP), dayEl: meEl },
     fav: { pillars: favP, elements: countElements(favP), dayEl: favEl, noYear: !fav.y },
     compat: { relation: rel.type, score: score(seed, "compat", rel.base) },
@@ -149,6 +183,7 @@ ${JSON.stringify(result)}
   "title": "결과 유형 이름, 15자 이내. 제일 높은 점수나 제일 낮은 점수에서 따와",
   "summary": "총평 한 문장, 45자 이내. 제일 센 운과 제일 약한 운을 둘 다 건드려",
   "compatText": "오행 관계를 바탕으로 한 최애 궁합 한줄평",
+  "colorText": "데이터의 color(나와 최애의 퍼스널 컬러)가 왜 이 색인지 한 줄. 색 이름을 넣고 오행 기운을 덕질 상황에 빗대서",
   "hyojaText": "최애 사주로 본 효자력 총평 한줄 (팬들한테 얼마나 잘하는 최애인지)",
   "comments": {
     "포카운": "한줄", "티켓팅운": "한줄", "공방콘서트운": "한줄",
@@ -226,6 +261,7 @@ function fallbackText(result) {
     title: TITLES[best],
     summary: `제일 센 운은 ${best.replace("공방콘서트운", "공방·콘서트운")}, 여기서 승부 보면 된다.`,
     compatText: `오행으로 보면 ${result.compat.relation} 사이다.`,
+    colorText: `둘이 합치면 ${result.color.elements.join("·")} 기운이 제일 세서 ${result.color.name} 퍼컬이 나왔다.`,
     hyojaText: result.hyoja >= 70 ? "팬 사랑이 사주에 박혀 있는 효자다." : "효도는 가끔이지만 한 번 오면 크게 온다.",
     comments,
     hashtags: [`#효자력${result.hyoja}점`, `#궁합${result.compat.score}점`, "#덕질은계속된다"],
@@ -288,7 +324,7 @@ export default {
       } else {
         const url = new URL(request.url);
         if (!url.searchParams.has("test")) {
-          return json(request, { message: "빠수니 최애 퍼컬 테스트 서버 작동 중 🔮 (?test 붙이면 테스트)" });
+          return json(request, { message: "빠수니 최애 퍼컬 테스트 서버 작동 중 🎨 (?test 붙이면 테스트)" });
         }
         input = { myBirth: "2003-05-20", favName: "테스트최애", favBirth: "1999-12-30" };
       }

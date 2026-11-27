@@ -97,8 +97,23 @@ function scoreRow(label, score, comment) {
 
 const LABELS = { 포카운: "포카", 티켓팅운: "티켓팅", 공방콘서트운: "공방·콘", 눈맞춤운: "눈맞춤", 지갑방어운: "지갑방어" };
 
+// 색 섞기 도우미: hex 색을 흰색/검정과 섞어서 연한 색, 진한 색 만들기
+function mix(hex, target, amount) {
+  const n = parseInt(hex.slice(1), 16);
+  const rgb = [n >> 16, (n >> 8) & 255, n & 255];
+  const t = target === "white" ? 255 : 0;
+  return "#" + rgb.map((v) => Math.round(v + (t - v) * amount).toString(16).padStart(2, "0")).join("");
+}
+
 function renderResult(data) {
   const t = data.text;
+
+  // ----- 퍼컬 색 입히기 -----
+  const card = $("shareCard");
+  card.style.setProperty("--pc", data.color.hex);
+  card.style.setProperty("--pc-light", mix(data.color.hex, "white", 0.75));
+  card.style.setProperty("--pc-deep", mix(data.color.hex, "black", 0.45));
+  $("cColor").textContent = data.color.name;
 
   // ----- 저장용 카드 -----
   const now = new Date();
@@ -128,6 +143,16 @@ function renderResult(data) {
   const detail = $("detail");
   detail.innerHTML = "";
 
+  const s0 = el("div", "d-section");
+  const colorRow = el("div", "d-color");
+  const swatch = el("span", "d-swatch");
+  swatch.style.background = data.color.hex;
+  const colorName = el("div");
+  colorName.append(el("small", "", "우리의 퍼컬"), el("b", "", data.color.name));
+  colorRow.append(swatch, colorName);
+  s0.append(el("h3", "", "퍼스널 컬러"), colorRow);
+  if (t.colorText) s0.append(el("p", "d-text", t.colorText));
+
   const s1 = el("div", "d-section");
   s1.append(el("h3", "", `효자력 ${data.hyoja}점`), el("p", "d-text", t.hyojaText));
   Object.entries(data.hyojaDetail).forEach(([k, v]) => s1.append(scoreRow(k, v)));
@@ -142,7 +167,7 @@ function renderResult(data) {
     s3.append(scoreRow(label, v, t.comments?.[k]));
   });
 
-  detail.append(s1, s2, s3);
+  detail.append(s0, s1, s2, s3);
   show(result);
   prepareCardImage();
 }
@@ -237,6 +262,85 @@ function readDate(id, noYear = false) {
   return noYear ? `${mm}-${dd}` : `${y}-${mm}-${dd}`;
 }
 
+// ===== 내가 본 최애 기록: 최근 5명까지 저장, 궁합 높은 순으로 보여주기 =====
+const HISTORY_KEY = "otaku-fortune-history";
+
+function loadHistory() {
+  try {
+    return JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+// 최애 사진을 작게 줄여서 저장 (용량 아끼기)
+function makeThumb(src) {
+  return new Promise((resolve) => {
+    if (src.startsWith("data:image/svg")) return resolve(null); // 기본 사진은 저장 안 함
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 96;
+      canvas.getContext("2d").drawImage(img, 0, 0, 96, 96);
+      resolve(canvas.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function saveHistory(data, favBirth) {
+  const entry = {
+    id: `${data.favName}|${favBirth}`, // 같은 최애를 또 보면 덮어쓰기
+    name: data.favName,
+    compat: data.compat.score,
+    color: data.color.name,
+    hex: data.color.hex,
+    thumb: await makeThumb(photos.fav),
+    at: Date.now(),
+  };
+  const list = [entry, ...loadHistory().filter((h) => h.id !== entry.id)]
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 5); // 최근에 본 5명까지만
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+  } catch {}
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = loadHistory().sort((a, b) => b.compat - a.compat); // 궁합 높은 순
+  $("history").classList.toggle("hidden", list.length === 0);
+  const ol = $("historyList");
+  ol.innerHTML = "";
+  list.forEach((h, i) => {
+    const li = el("li");
+    const avatar = el("img", "h-avatar");
+    avatar.src = h.thumb || defaultAvatar("#f6bfcd");
+    avatar.alt = "";
+    const info = el("div", "h-info");
+    const color = el("div", "h-color");
+    const dot = el("i");
+    dot.style.background = h.hex;
+    color.append(dot, el("span", "", h.color));
+    info.append(el("div", "h-name", h.name), color);
+    const score = el("div", "h-score", h.compat);
+    score.append(el("small", "", "점"));
+    li.append(el("span", "h-rank", i + 1), avatar, info, score);
+    ol.append(li);
+  });
+}
+
+$("clearHistory").addEventListener("click", () => {
+  if (!confirm("최애 궁합 기록을 다 지울까?")) return;
+  try {
+    localStorage.removeItem(HISTORY_KEY);
+  } catch {}
+  renderHistory();
+});
+
+renderHistory();
+
 $("retryBtn").addEventListener("click", () => show(form));
 
 form.addEventListener("submit", async (e) => {
@@ -270,6 +374,7 @@ form.addEventListener("submit", async (e) => {
     const data = await res.json();
     if (data.error) throw new Error(data.error);
     renderResult(data);
+    saveHistory(data, body.favBirth);
   } catch (err) {
     const msg = err.name === "TimeoutError" ? "서버가 너무 바빠서 시간이 초과됐어" : err.message;
     alert("판독 실패! 잠시 후 다시 해줘\n\n" + msg);

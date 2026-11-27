@@ -100,6 +100,7 @@
             <span class="heart">♥</span>
             <div class="who"><span class="avatar fav"><img id="cFavAvatar" alt=""></span><p id="cFavName"></p></div>
           </div>
+          <div class="pc-pill"><span class="pc-dot"></span><span>우리의 퍼컬</span><b id="cColor"></b></div>
           <h2 class="t-title" id="cTitle"></h2>
           <p class="t-summary" id="cSummary"></p>
         </div>
@@ -123,6 +124,15 @@
       <div id="detail" class="panel"></div>
 
       <button id="retryBtn" class="ghost">다시 하기</button>
+    </section>
+
+    <!-- 내가 본 최애 기록 (궁합 순위) -->
+    <section id="history" class="panel hidden">
+      <div class="h-head">
+        <h3>내 최애 궁합 순위</h3>
+        <button id="clearHistory" class="h-clear" type="button">기록 지우기</button>
+      </div>
+      <ol id="historyList"></ol>
     </section>
   </main>
 
