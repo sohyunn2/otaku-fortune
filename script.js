@@ -105,6 +105,7 @@ function renderResult(data) {
   $("cDate").textContent = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${String(now.getDate()).padStart(2, "0")}`;
   setAvatar($("cMyAvatar"), photos.my);
   setAvatar($("cFavAvatar"), photos.fav);
+  $("cLabel").textContent = `나 ♥ ${data.favName}`;
   $("cFavName").textContent = data.favName;
   $("cTitle").textContent = t.title;
   $("cSummary").textContent = t.summary;
@@ -236,12 +237,14 @@ form.addEventListener("submit", async (e) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(35000), // 35초 넘으면 포기
     });
     const data = await res.json();
     if (data.error) throw new Error(data.error);
     renderResult(data);
   } catch (err) {
-    alert("판독 실패! 잠시 후 다시 해줘\n\n" + err.message);
+    const msg = err.name === "TimeoutError" ? "서버가 너무 바빠서 시간이 초과됐어" : err.message;
+    alert("판독 실패! 잠시 후 다시 해줘\n\n" + msg);
     show(form);
   } finally {
     clearInterval(timer);

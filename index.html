@@ -10,7 +10,7 @@
 <body>
   <main class="wrap">
     <header>
-      <p class="eyebrow">made my @puppycollecto</p>
+      <p class="eyebrow">made by @puppycollecto</p>
       <h1>최애와 나의 덕질운 판독기</h1>
       <p class="desc">재미로만 봐줘! 100% 맞는 사주는 없으니까</p>
     </header>
@@ -69,7 +69,13 @@
 
     <!-- 2. 로딩 화면 -->
     <section id="loading" class="panel hidden">
-      <div class="orb"></div>
+      <div class="orb-wrap">
+        <div class="orb"></div>
+        <span class="sparkle s1">✦</span>
+        <span class="sparkle s2">✦</span>
+        <span class="sparkle s3">✦</span>
+        <span class="sparkle s4">✦</span>
+      </div>
       <p id="loadingText">사주 펼쳐보는 중…</p>
     </section>
 
@@ -78,7 +84,7 @@
       <!-- 이미지로 저장되는 카드 -->
       <div id="shareCard" class="ticket">
         <div class="t-top">
-          <div class="t-label"><span>OTAKU FORTUNE</span><span id="cDate"></span></div>
+          <div class="t-label"><span id="cLabel"></span><span id="cDate"></span></div>
           <div class="pair small">
             <div class="who"><span class="avatar"><img id="cMyAvatar" alt=""></span><p>나</p></div>
             <span class="heart">♥</span>
